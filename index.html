@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JLPT N5 Kanji Revision Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #faf8f5;
+      color: #1f2937;
+    }
+    .jp-font {
+      font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+    }
+    .option-card {
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .option-card:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-lg jp-font shadow-sm">
+          漢
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-stone-900 leading-tight">JLPT N5 Kanji Revision</h1>
+          <p class="text-xs text-stone-500">104 Kanji &amp; Vocabulary from your notes</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl" aria-label="Primary">
+        <button id="tab-quiz" class="px-3 py-1.5 rounded-lg text-sm font-medium transition bg-white text-stone-900 shadow-sm">
+          Practice Quiz
+        </button>
+        <button id="tab-deck" class="px-3 py-1.5 rounded-lg text-sm font-medium transition text-stone-600 hover:text-stone-900">
+          Kanji Deck (104)
+        </button>
+        <button id="tab-stats" class="px-3 py-1.5 rounded-lg text-sm font-medium transition text-stone-600 hover:text-stone-900">
+          Progress
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 sm:py-7">
+    <!-- QUIZ VIEW -->
+    <section id="view-quiz" class="space-y-4">
+      <!-- Controls Bar -->
+      <div class="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs font-medium text-stone-500 uppercase tracking-wide">Mode</label>
+          <select id="quiz-mode" class="text-sm bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="mixed">Mixed (Kanji + Words)</option>
+            <option value="kanji">Kanji Only</option>
+            <option value="word">Words Only</option>
+            <option value="review">Missed &amp; Bookmarked</option>
+          </select>
+
+          <select id="quiz-range" class="text-sm bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="all">All Kanji (1–104)</option>
+            <option value="1-20">Set 1 (#1–20)</option>
+            <option value="21-40">Set 2 (#21–40)</option>
+            <option value="41-60">Set 3 (#41–60)</option>
+            <option value="61-80">Set 4 (#61–80)</option>
+            <option value="81-104">Set 5 (#81–104)</option>
+          </select>
+
+          <select id="quiz-length" class="text-sm bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="10">10 Questions</option>
+            <option value="20" selected>20 Questions</option>
+            <option value="40">40 Questions</option>
+            <option value="104">Full Set (104)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm text-stone-700 font-medium">
+            <input id="toggle-auto-suggest" type="checkbox" class="rounded border-stone-300 text-rose-600 focus:ring-rose-500 w-4 h-4" />
+            <span>Always show suggestion</span>
+          </label>
+          <button id="btn-restart" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition">
+            New Set
+          </button>
+        </div>
+      </div>
+
+      <!-- Score & Progress Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2 text-sm font-medium text-stone-700">
+          <span id="q-counter" class="bg-white border border-stone-200 px-3 py-1 rounded-full shadow-xs">Question 1 / 20</span>
+          <span id="q-score" class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1 rounded-full">Score: 0</span>
+          <span id="q-streak" class="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1 rounded-full">Streak: 0</span>
+        </div>
+        <div class="w-full sm:w-48 bg-stone-200 h-2 rounded-full overflow-hidden">
+          <div id="q-progress-bar" class="bg-rose-600 h-full transition-all duration-300" style="width: 5%"></div>
+        </div>
+      </div>
+
+      <!-- Active Question Card -->
+      <div id="quiz-card" class="bg-white border border-stone-200 rounded-3xl p-5 sm:p-8 shadow-sm space-y-6 animate-fade">
+        <!-- Card Header -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="q-type-badge" class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+              Kanji
+            </span>
+            <span id="q-kanji-num" class="text-xs font-medium text-stone-500">#1</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-speak" title="Listen to pronunciation" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs font-medium transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+              <span>Speak</span>
+            </button>
+            <button id="btn-bookmark" title="Bookmark for review" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-amber-50 text-stone-600 text-xs font-medium transition">
+              <svg id="bookmark-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+              <span id="bookmark-label">Save</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Prompt Display -->
+        <div class="text-center py-3 sm:py-5 space-y-2">
+          <div id="q-prompt" class="jp-font text-6xl sm:text-7xl font-bold text-stone-900 tracking-wide select-all">
+            先
+          </div>
+          <p id="q-subtitle" class="text-sm text-stone-500">
+            Select the correct Japanese reading &amp; English meaning
+          </p>
+        </div>
+
+        <!-- Use Suggestion Button & Box -->
+        <div class="space-y-3">
+          <div class="flex justify-center">
+            <button id="btn-suggestion" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+              <span id="btn-suggestion-text">Use Suggestion (Example Sentence)</span>
+            </button>
+          </div>
+
+          <div id="suggestion-box" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 text-center space-y-1.5 animate-fade">
+            <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Example Sentence</div>
+            <div id="sug-jp" class="jp-font text-lg sm:text-xl font-semibold text-stone-900"></div>
+            <div id="sug-reading" class="jp-font text-sm text-indigo-800"></div>
+            <div id="sug-en" class="text-sm text-stone-600 italic"></div>
+          </div>
+        </div>
+
+        <!-- 4 Options Grid -->
+        <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Feedback & Next Row -->
+        <div id="feedback-bar" class="hidden pt-2 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade">
+          <div id="feedback-msg" class="text-sm font-medium"></div>
+          <button id="btn-next" class="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition shadow-sm self-end sm:self-auto">
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <!-- Session Summary Card (hidden until finished) -->
+      <div id="quiz-summary" class="hidden bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6 animate-fade">
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 text-2xl font-bold jp-font">
+            終
+          </div>
+          <h2 class="text-2xl font-bold text-stone-900">Revision Set Complete!</h2>
+          <p id="summary-subtitle" class="text-stone-600 text-sm"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4">
+            <div class="text-xs text-stone-500 font-medium">Accuracy</div>
+            <div id="sum-acc" class="text-2xl font-bold text-stone-900 mt-1">0%</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+            <div class="text-xs text-emerald-700 font-medium">Correct</div>
+            <div id="sum-correct" class="text-2xl font-bold text-emerald-700 mt-1">0</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
+            <div class="text-xs text-rose-700 font-medium">Missed</div>
+            <div id="sum-missed" class="text-2xl font-bold text-rose-700 mt-1">0</div>
+          </div>
+        </div>
+
+        <div id="sum-missed-list" class="space-y-2 hidden">
+          <h3 class="text-sm font-semibold text-stone-800">Items to Review</h3>
+          <div id="sum-missed-items" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="btn-retry-missed" class="hidden px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">
+            Retry Missed Only
+          </button>
+          <button id="btn-new-session" class="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition">
+            Start New Set
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty Review State -->
+      <div id="quiz-empty" class="hidden bg-white border border-stone-200 rounded-3xl p-8 text-center space-y-3">
+        <div class="text-3xl jp-font text-stone-400">★</div>
+        <h3 class="text-lg font-bold text-stone-800">No Missed or Bookmarked Items Yet</h3>
+        <p class="text-sm text-stone-500 max-w-md mx-auto">
+          Practice in Mixed, Kanji Only, or Words Only mode first. Any question you miss or star will appear here for focused revision.
+        </p>
+        <button id="btn-back-mixed" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition">
+          Switch to Mixed Mode
+        </button>
+      </div>
+    </section>
+
+    <!-- KANJI DECK VIEW -->
+    <section id="view-deck" class="hidden space-y-4">
+      <div class="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex-1 min-w-[200px]">
+          <input id="deck-search" type="text" placeholder="Search kanji, reading (せん, やま), or English meaning..." class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="deck-filter" class="text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-medium text-stone-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="all">All 104 Kanji</option>
+            <option value="bookmarked">Bookmarked</option>
+            <option value="mastered">Mastered</option>
+            <option value="learning">Needs Practice</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="deck-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- PROGRESS VIEW -->
+    <section id="view-stats" class="hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-stone-500 uppercase">Kanji Mastered</div>
+          <div id="stat-mastered" class="text-3xl font-bold text-stone-900 mt-1">0 / 104</div>
+          <p class="text-xs text-stone-500 mt-1">Answered correctly at least twice</p>
+        </div>
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-stone-500 uppercase">Overall Accuracy</div>
+          <div id="stat-accuracy" class="text-3xl font-bold text-emerald-700 mt-1">—</div>
+          <p id="stat-attempts" class="text-xs text-stone-500 mt-1">0 questions answered</p>
+        </div>
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-stone-500 uppercase">Saved Bookmarks</div>
+          <div id="stat-bookmarks" class="text-3xl font-bold text-amber-600 mt-1">0</div>
+          <p class="text-xs text-stone-500 mt-1">Starred for quick review</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-stone-900">Study History</h3>
+          <p class="text-xs text-stone-500">Your progress is saved locally in this browser.</p>
+        </div>
+        <button id="btn-reset-progress" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+          Reset Progress
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Kanji Detail Modal -->
+  <div id="kanji-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl space-y-5 animate-fade">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-4">
+          <div id="modal-kanji" class="jp-font text-5xl font-bold text-stone-900 bg-stone-100 w-20 h-20 rounded-2xl flex items-center justify-center"></div>
+          <div>
+            <div id="modal-id" class="text-xs font-semibold text-rose-600 uppercase tracking-wider"></div>
+            <div id="modal-meaning" class="text-lg font-bold text-stone-900 mt-0.5"></div>
+            <div id="modal-readings" class="text-sm text-stone-600 jp-font mt-1"></div>
+          </div>
+        </div>
+        <button id="modal-close" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-1">
+        <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Example Sentence</div>
+        <div id="modal-sen-jp" class="jp-font text-base font-semibold text-stone-900"></div>
+        <div id="modal-sen-read" class="jp-font text-xs text-indigo-800"></div>
+        <div id="modal-sen-en" class="text-xs text-stone-600 italic"></div>
+      </div>
+
+      <div class="space-y-2">
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500">Vocabulary from Notes</h4>
+        <div id="modal-vocab" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const KANJI_DATA = [{"id": 1, "kanji": "先", "onyomi": "セン", "kunyomi": "さき, ま.ず", "meanings": "ahead, before, future, precedence, previous", "vocab": [{"word": "先", "reading": "さき", "meaning": "point; tip; end; nozzle"}, {"word": "先", "reading": "さっき", "meaning": "a short while ago; a moment ago; just now; some time ago"}, {"word": "先", "reading": "せん", "meaning": "former; previous; old"}, {"word": "先生", "reading": "せんせい", "meaning": "teacher; instructor; master"}], "sentence": {"jp": "先生に日本語を習います。", "reading": "せんせいに にほんごを ならいます。", "en": "I learn Japanese from my teacher."}, "strokes": 6}, {"id": 2, "kanji": "生", "onyomi": "セイ", "kunyomi": "い.きる, き, なま", "meanings": "birth, genuine, life", "vocab": [{"word": "生", "reading": "なま", "meaning": "raw; uncooked; fresh"}, {"word": "生", "reading": "せい", "meaning": "life; living"}, {"word": "生", "reading": "き", "meaning": "pure; undiluted; raw; crude"}, {"word": "生", "reading": "ふ", "meaning": "area of thick growth (of trees, grass, etc.)"}, {"word": "学生", "reading": "がくせい", "meaning": "student"}], "sentence": {"jp": "私は日本の大学生です。", "reading": "わたしは にほんの だいがくせいです。", "en": "I am a Japanese university student."}, "strokes": 5}, {"id": 3, "kanji": "何", "onyomi": "カ", "kunyomi": "なに, なん", "meanings": "what", "vocab": [{"word": "何", "reading": "なに", "meaning": "what"}, {"word": "何", "reading": "なん", "meaning": "what"}, {"word": "何の", "reading": "どの", "meaning": "which; what (way)"}, {"word": "何時も", "reading": "いつも", "meaning": "always; all the time; at all times"}], "sentence": {"jp": "これは何ですか。", "reading": "これは なんですか。", "en": "What is this?"}, "strokes": 7}, {"id": 4, "kanji": "一", "onyomi": "イチ, イツ", "kunyomi": "ひと.つ", "meanings": "one, one radical (no.1)", "vocab": [{"word": "一", "reading": "いち", "meaning": "one; 1"}, {"word": "一つ", "reading": "ひとつ", "meaning": "one"}, {"word": "一", "reading": "ひと", "meaning": "one"}, {"word": "一", "reading": "いっち", "meaning": "most; best"}], "sentence": {"jp": "りんごを一つ買いました。", "reading": "りんごを ひとつ かいました。", "en": "I bought one apple."}, "strokes": 1}, {"id": 5, "kanji": "二", "onyomi": "ニ", "kunyomi": "ふた, ふた.つ", "meanings": "two, two radical (no. 7)", "vocab": [{"word": "二", "reading": "に", "meaning": "two; 2"}, {"word": "二", "reading": "リャン", "meaning": "two"}, {"word": "二", "reading": "アル", "meaning": "two"}, {"word": "両親", "reading": "りょうしん", "meaning": "parents; both parents"}, {"word": "二人", "reading": "ふたり", "meaning": "two people; pair"}], "sentence": {"jp": "部屋に椅子が二つあります。", "reading": "へやに いすが ふたつ あります。", "en": "There are two chairs in the room."}, "strokes": 2}, {"id": 6, "kanji": "四", "onyomi": "シ", "kunyomi": "よ, よっ.つ", "meanings": "four", "vocab": [{"word": "四", "reading": "し", "meaning": "four; 4"}, {"word": "四", "reading": "スー", "meaning": "four"}, {"word": "四つ", "reading": "よっつ", "meaning": "four; 4"}, {"word": "四季", "reading": "しき", "meaning": "the four seasons"}], "sentence": {"jp": "日本には美しい四季があります。", "reading": "にほんには うつくしい しきが あります。", "en": "Japan has four beautiful seasons."}, "strokes": 5}, {"id": 7, "kanji": "三", "onyomi": "サン", "kunyomi": "み, みっ.つ", "meanings": "three", "vocab": [{"word": "三", "reading": "さん", "meaning": "three; 3"}, {"word": "三", "reading": "サン", "meaning": "three"}, {"word": "三つ", "reading": "みっつ", "meaning": "three"}, {"word": "三味線", "reading": "しゃみせん", "meaning": "shamisen; samisen; three- stringed Japanese lute"}], "sentence": {"jp": "三時に駅で会いましょう。", "reading": "さんじに えきで あいましょう。", "en": "Let's meet at the station at 3 o'clock."}, "strokes": 3}, {"id": 8, "kanji": "学", "onyomi": "ガク", "kunyomi": "まな.ぶ", "meanings": "learning, science, study", "vocab": [{"word": "学", "reading": "がく", "meaning": "learning; scholarship; study; erudition; knowledge; education"}, {"word": "学校", "reading": "がっこう", "meaning": "school"}, {"word": "学者", "reading": "がくしゃ", "meaning": "scholar; academic; scientist"}, {"word": "学習", "reading": "がくしゅう", "meaning": "learning; study"}], "sentence": {"jp": "毎日学校で日本語を勉強します。", "reading": "まいにち がっこうで にほんごを べんきょうします。", "en": "I study Japanese at school every day."}, "strokes": 8}, {"id": 9, "kanji": "名", "onyomi": "メイ", "kunyomi": "な", "meanings": "distinguished, name, noted, reputation", "vocab": [{"word": "名", "reading": "な", "meaning": "name; given name"}, {"word": "名", "reading": "めい", "meaning": "counter for people (usu. seating, reservations and such)"}, {"word": "名前", "reading": "なまえ", "meaning": "name"}, {"word": "苗字", "reading": "みょうじ", "meaning": "surname; family name; last name"}], "sentence": {"jp": "あなたのお名前は何ですか。", "reading": "あなたの おなまえは なんですか。", "en": "What is your name?"}, "strokes": 6}, {"id": 10, "kanji": "日", "onyomi": "ニチ", "kunyomi": "ひ", "meanings": "Japan, counter for days, day, sun", "vocab": [{"word": "日", "reading": "にち", "meaning": "Sunday"}, {"word": "日", "reading": "ひ", "meaning": "day; days"}, {"word": "日", "reading": "んち", "meaning": "nth day (of the month)"}, {"word": "日", "reading": "か", "meaning": "day of month"}, {"word": "日本", "reading": "にほん", "meaning": "Japan"}], "sentence": {"jp": "今日はとてもいい天気です。", "reading": "きょうは とても いい てんきです。", "en": "Today is very nice weather."}, "strokes": 4}, {"id": 11, "kanji": "国", "onyomi": "コク", "kunyomi": "くに", "meanings": "country", "vocab": [{"word": "国", "reading": "くに", "meaning": "country; state"}, {"word": "国際", "reading": "こくさい", "meaning": "international"}, {"word": "国境", "reading": "こっきょう", "meaning": "border (between countries); national border"}, {"word": "国民", "reading": "こくみん", "meaning": "people (of a country); nation; citizen; national"}], "sentence": {"jp": "私の国はインドです。", "reading": "わたしの くには いんどです。", "en": "My country is India."}, "strokes": 8}, {"id": 12, "kanji": "年", "onyomi": "ネン", "kunyomi": "とし", "meanings": "counter for years, year", "vocab": [{"word": "年", "reading": "とし", "meaning": "year"}, {"word": "年", "reading": "ねん", "meaning": "year"}, {"word": "年", "reading": "とせ", "meaning": "counter for years"}, {"word": "年寄り", "reading": "としより", "meaning": "old person; elderly person; senior citizen"}], "sentence": {"jp": "来年、日本へ行きたいです。", "reading": "らいねん、にほんへ いきたいです。", "en": "I want to go to Japan next year."}, "strokes": 6}, {"id": 13, "kanji": "大", "onyomi": "タイ, ダイ", "kunyomi": "-おお.いに, おお-, お お.きい", "meanings": "big, large", "vocab": [{"word": "大", "reading": "だい", "meaning": "large; big; great; huge; vast; major; important; serious; severe"}, {"word": "大", "reading": "おお", "meaning": "large; big; great; major; important; serious; heavy; loud"}, {"word": "大き", "reading": "おおき", "meaning": "great; grand; large"}, {"word": "大", "reading": "たい", "meaning": "nth year in the Taishō era (1912.7.30-1926.12.25)"}], "sentence": {"jp": "この部屋はとても大きいです。", "reading": "この へやは とても おおきいです。", "en": "This room is very big."}, "strokes": 3}, {"id": 14, "kanji": "本", "onyomi": "ホン", "kunyomi": "もと", "meanings": "book, counter for long cylindrical things, main, origin, present, real, true", "vocab": [{"word": "本", "reading": "ほん", "meaning": "book; volume; script"}, {"word": "元", "reading": "もと", "meaning": "origin; source; beginning"}, {"word": "本棚", "reading": "ほんだな", "meaning": "bookshelves; bookshelf; bookcase"}, {"word": "本当", "reading": "ほんとう", "meaning": "truth; reality; actuality; fact"}], "sentence": {"jp": "図書館で面白い本を読みました。", "reading": "としょかんで おもしろい ほんを よみました。", "en": "I read an interesting book at the library."}, "strokes": 5}, {"id": 15, "kanji": "雨", "onyomi": "ウ", "kunyomi": "あめ", "meanings": "rain", "vocab": [{"word": "雨", "reading": "あめ", "meaning": "rain"}, {"word": "雨戸", "reading": "あまど", "meaning": "sliding storm shutter"}, {"word": "雨天", "reading": "うてん", "meaning": "rainy weather"}, {"word": "雨具", "reading": "あまぐ", "meaning": "rain gear"}], "sentence": {"jp": "今日は雨が降っています。", "reading": "きょうは あめが ふっています。", "en": "It is raining today."}, "strokes": 8}, {"id": 16, "kanji": "五", "onyomi": "ゴ", "kunyomi": "いつ, いつ.つ", "meanings": "five", "vocab": [{"word": "五", "reading": "ご", "meaning": "five; 5"}, {"word": "五", "reading": "ウー", "meaning": "five"}, {"word": "五つ", "reading": "いつつ", "meaning": "five"}, {"word": "煩い", "reading": "うるさい", "meaning": "noisy; loud"}], "sentence": {"jp": "みかんを五つください。", "reading": "みかんを いつつ ください。", "en": "Please give me five mandarin oranges."}, "strokes": 4}, {"id": 17, "kanji": "六", "onyomi": "ロク", "kunyomi": "む, むっ.つ", "meanings": "six", "vocab": [{"word": "六", "reading": "ろく", "meaning": "six; 6"}, {"word": "六", "reading": "リュー", "meaning": "six"}, {"word": "難しい", "reading": "むずかしい", "meaning": "difficult; hard; troublesome; complicated; serious (disease, problem, etc.)"}, {"word": "六つ", "reading": "むっつ", "meaning": "six"}], "sentence": {"jp": "六時に起きて朝ごはんを食べます。", "reading": "ろくじに おきて あさごはんを たべます。", "en": "I wake up at 6 o'clock and eat breakfast."}, "strokes": 4}, {"id": 18, "kanji": "七", "onyomi": "シチ", "kunyomi": "なな, なな.つ", "meanings": "seven", "vocab": [{"word": "七", "reading": "しち", "meaning": "seven"}, {"word": "七", "reading": "チー", "meaning": "seven"}, {"word": "七つ", "reading": "ななつ", "meaning": "seven"}, {"word": "７日", "reading": "なのか", "meaning": "7th day of the month"}], "sentence": {"jp": "七月に夏休みが始まります。", "reading": "しちがつに なつやすみが はじまります。", "en": "Summer vacation starts in July."}, "strokes": 2}, {"id": 19, "kanji": "八", "onyomi": "ハチ", "kunyomi": "や, や.つ, やっ.つ", "meanings": "eight, eight radical (no. 12)", "vocab": [{"word": "八", "reading": "はち", "meaning": "eight; 8"}, {"word": "八", "reading": "パー", "meaning": "eight"}, {"word": "八百屋", "reading": "やおや", "meaning": "greengrocer; fruit and vegetable shop"}, {"word": "八つ", "reading": "やっつ", "meaning": "eight"}], "sentence": {"jp": "八百屋で新鮮な野菜を買いました。", "reading": "やおやで しんせんな やさいを かいました。", "en": "I bought fresh vegetables at the greengrocer."}, "strokes": 2}, {"id": 20, "kanji": "九", "onyomi": "キュウ, ク", "kunyomi": "ここの, ここの.つ", "meanings": "nine", "vocab": [{"word": "九", "reading": "きゅう", "meaning": "nine; 9"}, {"word": "九", "reading": "チュー", "meaning": "nine"}, {"word": "九つ", "reading": "ここのつ", "meaning": "nine"}, {"word": "９日", "reading": "ここのか", "meaning": "9th day of the month"}], "sentence": {"jp": "駅まで歩いて九分かかります。", "reading": "えきまで あるいて きゅうふん かかります。", "en": "It takes nine minutes to walk to the station."}, "strokes": 2}, {"id": 21, "kanji": "月", "onyomi": "ゲツ", "kunyomi": "つき", "meanings": "month, moon", "vocab": [{"word": "月", "reading": "つき", "meaning": "Moon"}, {"word": "月", "reading": "げつ", "meaning": "Monday"}, {"word": "月曜日", "reading": "げつようび", "meaning": "Monday"}, {"word": "月曜", "reading": "げつよう", "meaning": "Monday"}], "sentence": {"jp": "月曜日にテストがあります。", "reading": "げつようびに てすとが あります。", "en": "There is a test on Monday."}, "strokes": 4}, {"id": 22, "kanji": "火", "onyomi": "カ", "kunyomi": "ひ", "meanings": "fire", "vocab": [{"word": "火", "reading": "ひ", "meaning": "fire; flame; blaze"}, {"word": "火", "reading": "か", "meaning": "Tuesday"}, {"word": "火曜日", "reading": "かようび", "meaning": "Tuesday"}, {"word": "火災", "reading": "かさい", "meaning": "conflagration; fire"}], "sentence": {"jp": "火曜日は図書館が休みです。", "reading": "かようびは としょかんが やすみです。", "en": "The library is closed on Tuesday."}, "strokes": 4}, {"id": 23, "kanji": "金", "onyomi": "キン, ゴン", "kunyomi": "かね", "meanings": "gold", "vocab": [{"word": "黄金", "reading": "おうごん", "meaning": "gold (Au)"}, {"word": "金", "reading": "かね", "meaning": "money"}, {"word": "金", "reading": "きん", "meaning": "gold (metal)"}, {"word": "黄金", "reading": "こがね", "meaning": "gold"}], "sentence": {"jp": "金曜日に友達と映画を見ます。", "reading": "きんようびに ともだちと えいがを みます。", "en": "I will watch a movie with my friend on Friday."}, "strokes": 8}, {"id": 24, "kanji": "木", "onyomi": "モク", "kunyomi": "き", "meanings": "tree, wood", "vocab": [{"word": "木", "reading": "き", "meaning": "tree; shrub; bush"}, {"word": "木", "reading": "もく", "meaning": "Thursday"}, {"word": "木曜日", "reading": "もくようび", "meaning": "Thursday"}, {"word": "木材", "reading": "もくざい", "meaning": "lumber; timber; wood"}], "sentence": {"jp": "公園に大きな木があります。", "reading": "こうえんに おおきな きが あります。", "en": "There is a big tree in the park."}, "strokes": 4}, {"id": 25, "kanji": "土", "onyomi": "ト, ド", "kunyomi": "つち", "meanings": "Turkey, earth, ground, soil", "vocab": [{"word": "土", "reading": "つち", "meaning": "earth; soil; dirt; clay; mud"}, {"word": "土", "reading": "ど", "meaning": "Saturday"}, {"word": "土", "reading": "に", "meaning": "soil (esp. reddish soil)"}, {"word": "ト", "reading": "ト", "meaning": "Turkey"}, {"word": "土曜日", "reading": "どようび", "meaning": "Saturday"}], "sentence": {"jp": "土曜日は家でゆっくり休みます。", "reading": "どようびは いえで ゆっくり やすみます。", "en": "I rest comfortably at home on Saturday."}, "strokes": 3}, {"id": 26, "kanji": "山", "onyomi": "サン", "kunyomi": "やま", "meanings": "mountain", "vocab": [{"word": "山", "reading": "やま", "meaning": "mountain; hill"}, {"word": "山", "reading": "さん", "meaning": "Mt.; Mount"}, {"word": "山", "reading": "むれ", "meaning": "mountain; hill"}, {"word": "山脈", "reading": "さんみゃく", "meaning": "mountain range; mountain belt"}], "sentence": {"jp": "富士山は日本で一番高い山です。", "reading": "ふじさんは にほんで いちばん たかい やまです。", "en": "Mt. Fuji is the highest mountain in Japan."}, "strokes": 3}, {"id": 27, "kanji": "人", "onyomi": "ジン, ニン", "kunyomi": "ひと", "meanings": "person", "vocab": [{"word": "人", "reading": "ひと", "meaning": "person; someone; somebody"}, {"word": "人", "reading": "にん", "meaning": "counter for people"}, {"word": "人", "reading": "じん", "meaning": "-ian (e.g. Italian); -ite (e.g. Tokyoite)"}, {"word": "人", "reading": "と", "meaning": "person"}, {"word": "日本人", "reading": "にほんじん", "meaning": "Japanese person"}], "sentence": {"jp": "あの人はとても親切です。", "reading": "あの ひとは とても しんせつです。", "en": "That person is very kind."}, "strokes": 2}, {"id": 28, "kanji": "女", "onyomi": "ジョ", "kunyomi": "おんな", "meanings": "female, woman", "vocab": [{"word": "女", "reading": "おんな", "meaning": "woman; female"}, {"word": "女", "reading": "じょ", "meaning": "woman; girl; daughter"}, {"word": "女", "reading": "おみな", "meaning": "woman"}, {"word": "雌", "reading": "め", "meaning": "female"}, {"word": "女の子", "reading": "おんなのこ", "meaning": "girl"}], "sentence": {"jp": "女の子が公園で遊んでいます。", "reading": "おんなのこが こうえんで あそんでいます。", "en": "A girl is playing in the park."}, "strokes": 3}, {"id": 29, "kanji": "子", "onyomi": "シ", "kunyomi": "こ, ね", "meanings": "11PM-1AM, child, first sign of Chinese zodiac, sign of the rat", "vocab": [{"word": "子", "reading": "こ", "meaning": "child; kid; teenager; youngster; young (non-adult) person"}, {"word": "実", "reading": "み", "meaning": "fruit; nut"}, {"word": "子", "reading": "ね", "meaning": "the Rat (first sign of the Chinese zodiac)"}, {"word": "子", "reading": "こう", "meaning": "child"}, {"word": "子ども", "reading": "こども", "meaning": "child"}], "sentence": {"jp": "子どもたちが元気に走っています。", "reading": "こどもたちが げんきに はしっています。", "en": "The children are running energetically."}, "strokes": 3}, {"id": 30, "kanji": "男", "onyomi": "ダン, ナン", "kunyomi": "お, おとこ", "meanings": "male", "vocab": [{"word": "男", "reading": "おとこ", "meaning": "man; male"}, {"word": "雄", "reading": "お", "meaning": "male"}, {"word": "男", "reading": "なん", "meaning": "son"}, {"word": "男", "reading": "おのこ", "meaning": "man; boy"}, {"word": "男の子", "reading": "おとこのこ", "meaning": "boy"}], "sentence": {"jp": "男の人が本を読んでいます。", "reading": "おとこの ひとも ほんを よんでいます。", "en": "A man is reading a book."}, "strokes": 7}, {"id": 31, "kanji": "父", "onyomi": "フ", "kunyomi": "ちち", "meanings": "father", "vocab": [{"word": "父", "reading": "ちち", "meaning": "father"}, {"word": "父親", "reading": "ちちおや", "meaning": "father"}, {"word": "父母", "reading": "ふぼ", "meaning": "father and mother; parents"}, {"word": "父さん", "reading": "とうさん", "meaning": "father; dad; papa; pa; pop; daddy; dada"}], "sentence": {"jp": "父は毎日会社で働いています。", "reading": "ちちは まいにち かいしゃで はたらいています。", "en": "My father works at a company every day."}, "strokes": 4}, {"id": 32, "kanji": "母", "onyomi": "ボ", "kunyomi": "はは", "meanings": "mother", "vocab": [{"word": "母", "reading": "はは", "meaning": "mother"}, {"word": "母親", "reading": "ははおや", "meaning": "mother"}, {"word": "母校", "reading": "ぼこう", "meaning": "alma mater"}, {"word": "母音", "reading": "ぼいん", "meaning": "vowel"}], "sentence": {"jp": "母の料理はとても美味しいです。", "reading": "ははの りょうりは とても おいしいです。", "en": "My mother's cooking is very delicious."}, "strokes": 5}, {"id": 33, "kanji": "友", "onyomi": "ユウ", "kunyomi": "とも", "meanings": "friend", "vocab": [{"word": "友", "reading": "とも", "meaning": "friend; companion; comrade; pal"}, {"word": "友", "reading": "ゆう", "meaning": "friend"}, {"word": "友情", "reading": "ゆうじょう", "meaning": "friendship; fellowship; camaraderie"}, {"word": "友達", "reading": "ともだち", "meaning": "friend; companion"}], "sentence": {"jp": "週末に友達と買い物に行きます。", "reading": "しゅうまつに ともだちと かいものに いきます。", "en": "I am going shopping with my friends on the weekend."}, "strokes": 4}, {"id": 34, "kanji": "校", "onyomi": "コウ", "kunyomi": "", "meanings": "correction, exam, printing, proof, school", "vocab": [{"word": "校", "reading": "こう", "meaning": "school"}, {"word": "校長", "reading": "こうちょう", "meaning": "principal; head teacher; headmaster; headmistress"}, {"word": "校舎", "reading": "こうしゃ", "meaning": "school building; schoolhouse"}, {"word": "校庭", "reading": "こうてい", "meaning": "schoolyard; school playground; school grounds; campus"}], "sentence": {"jp": "私の学校は駅の近くにあります。", "reading": "わたしの がっこうは えきの ちかくに あります。", "en": "My school is near the station."}, "strokes": 10}, {"id": 35, "kanji": "時", "onyomi": "ジ", "kunyomi": "とき", "meanings": "hour, time", "vocab": [{"word": "時", "reading": "とき", "meaning": "time; hour; moment"}, {"word": "時", "reading": "じ", "meaning": "hour; o'clock"}, {"word": "時", "reading": "どき", "meaning": "time for ...; time to ..."}, {"word": "時間", "reading": "じかん", "meaning": "time"}], "sentence": {"jp": "今、何時ですか。", "reading": "いま、なんじですか。", "en": "What time is it now?"}, "strokes": 10}, {"id": 36, "kanji": "間", "onyomi": "カン, ケン", "kunyomi": "あい, あいだ, ま", "meanings": "interval, space", "vocab": [{"word": "間", "reading": "あいだ", "meaning": "space (between); gap; interval; distance; stretch"}, {"word": "間", "reading": "ま", "meaning": "time; pause"}, {"word": "間", "reading": "かん", "meaning": "interval; period of time"}, {"word": "狭間", "reading": "はざま", "meaning": "interval; space; interstice; threshold"}], "sentence": {"jp": "時間がありませんから急ぎましょう。", "reading": "じかんが ありませんから いそぎましょう。", "en": "We don't have time, so let's hurry."}, "strokes": 12}, {"id": 37, "kanji": "上", "onyomi": "ジョウ", "kunyomi": "あ.がる, あ.げる, う え, かみ, のぼ.る", "meanings": "above, up", "vocab": [{"word": "上", "reading": "うえ", "meaning": "above; over; up"}, {"word": "上", "reading": "じょう", "meaning": "from the standpoint of; from the viewpoint of; with respect to; in terms of; as a matter of; in view of; so far as ... is concerned"}, {"word": "上", "reading": "かみ", "meaning": "upper reaches (of a river); upper stream"}, {"word": "上", "reading": "うわ", "meaning": "upper; upward; outer; surface; top"}, {"word": "上手", "reading": "じょうず", "meaning": "skillful; good at"}], "sentence": {"jp": "机の上にペンがあります。", "reading": "つくえの うえに ぺんが あります。", "en": "There is a pen on the desk."}, "strokes": 3}, {"id": 38, "kanji": "中", "onyomi": "チュウ", "kunyomi": "なか", "meanings": "center, in, inside, mean, middle", "vocab": [{"word": "中", "reading": "ちゅう", "meaning": "medium (size); average (grade, level, etc.); middle"}, {"word": "中", "reading": "なか", "meaning": "inside; interior"}, {"word": "内", "reading": "うち", "meaning": "inside; within"}, {"word": "中", "reading": "じゅう", "meaning": "(all) through (e.g. the night); throughout (e.g. the year); all ... long"}, {"word": "中国", "reading": "ちゅうごく", "meaning": "China"}], "sentence": {"jp": "かばんの中に財布が入っています。", "reading": "かばんの なかに さいふが はいっています。", "en": "There is a wallet inside the bag."}, "strokes": 4}, {"id": 39, "kanji": "下", "onyomi": "カ, ゲ", "kunyomi": "さ.がる, した, しも, もと", "meanings": "below, descend, down, give, inferior, low", "vocab": [{"word": "下", "reading": "した", "meaning": "below; down; under; younger (e.g. daughter)"}, {"word": "下がる", "reading": "さがる", "meaning": "to come down; to go down; to fall; to drop; to sink; to get lower"}, {"word": "下", "reading": "もと", "meaning": "under (guidance, supervision, rules, the law, etc.)"}, {"word": "下", "reading": "しも", "meaning": "lower reaches (of a river)"}], "sentence": {"jp": "木の下で少し休みましょう。", "reading": "きの したで すこし やすみましょう。", "en": "Let's rest a little under the tree."}, "strokes": 3}, {"id": 40, "kanji": "小", "onyomi": "ショウ", "kunyomi": "お-, こ-, さ-, ちい.さ い", "meanings": "little, small", "vocab": [{"word": "小", "reading": "しょう", "meaning": "smallness; small item"}, {"word": "小", "reading": "こ", "meaning": "small; little; slight"}, {"word": "小", "reading": "お", "meaning": "small; narrow"}, {"word": "小", "reading": "ぐゎー", "meaning": "small; little; dear"}, {"word": "小さい", "reading": "ちいさい", "meaning": "small; little"}], "sentence": {"jp": "この犬はとても小さいです。", "reading": "この いぬは とても ちいさいです。", "en": "This dog is very small."}, "strokes": 3}, {"id": 41, "kanji": "半", "onyomi": "ハン", "kunyomi": "なか.ば", "meanings": "half, middle, odd number, part-, semi-", "vocab": [{"word": "半", "reading": "はん", "meaning": "half; semi-; partial"}, {"word": "半分", "reading": "はんぶん", "meaning": "half"}, {"word": "半島", "reading": "はんとう", "meaning": "peninsula"}, {"word": "半ば", "reading": "なかば", "meaning": "middle; halfway; midway"}], "sentence": {"jp": "ケーキを半分に切りました。", "reading": "けーきを はんぶんに きりました。", "en": "I cut the cake in half."}, "strokes": 5}, {"id": 42, "kanji": "今", "onyomi": "コン", "kunyomi": "いま", "meanings": "now", "vocab": [{"word": "今", "reading": "いま", "meaning": "now; the present time; just now; soon; immediately"}, {"word": "今", "reading": "こん", "meaning": "the current ...; this"}, {"word": "今日", "reading": "きょう", "meaning": "today; this day"}, {"word": "今朝", "reading": "けさ", "meaning": "this morning"}], "sentence": {"jp": "今朝、七時に起きました。", "reading": "けさ、しちじに おきました。", "en": "I woke up at 7 o'clock this morning."}, "strokes": 4}, {"id": 43, "kanji": "毎", "onyomi": "マイ", "kunyomi": "ごと", "meanings": "every", "vocab": [{"word": "毎", "reading": "まい", "meaning": "every (usu. with events, e.g. every weekend); each"}, {"word": "毎", "reading": "ごと", "meaning": "each; every"}, {"word": "毎日", "reading": "まいにち", "meaning": "every day; daily"}, {"word": "毎朝", "reading": "まいあさ", "meaning": "every morning"}], "sentence": {"jp": "毎朝、コーヒーを飲みます。", "reading": "まいあさ、こーひーを のみます。", "en": "I drink coffee every morning."}, "strokes": 6}, {"id": 44, "kanji": "行", "onyomi": "ギョウ, コウ", "kunyomi": "い.く, おこ.なう, お こな.う", "meanings": "act, bank, carry out, conduct, going, journey, line, row", "vocab": [{"word": "行", "reading": "ぎょう", "meaning": "line (of text); row; verse"}, {"word": "行", "reading": "こう", "meaning": "going; travelling; traveling; journey; trip"}, {"word": "件", "reading": "くだり", "meaning": "passage; paragraph"}, {"word": "行動", "reading": "こうどう", "meaning": "action; conduct; behaviour; behavior; mobilization; mobilisation"}], "sentence": {"jp": "明日、東京へ行きます。", "reading": "あした、とうきょうへ いきます。", "en": "I will go to Tokyo tomorrow."}, "strokes": 6}, {"id": 45, "kanji": "来", "onyomi": "ライ", "kunyomi": "く.る", "meanings": "become, cause, come, due, next", "vocab": [{"word": "来", "reading": "らい", "meaning": "next (year, spring, etc.); coming"}, {"word": "来週", "reading": "らいしゅう", "meaning": "next week"}, {"word": "来年", "reading": "らいねん", "meaning": "next year"}, {"word": "来月", "reading": "らいげつ", "meaning": "next month"}], "sentence": {"jp": "来週、友達が家に来ます。", "reading": "らいしゅう、ともだちが いえに きます。", "en": "Next week, my friend is coming to my house."}, "strokes": 7}, {"id": 46, "kanji": "見", "onyomi": "ケン", "kunyomi": "み.える, み.せる, み. る", "meanings": "chances, hopes, idea, look at, opinion, see, visible", "vocab": [{"word": "見", "reading": "み", "meaning": "looking; viewing"}, {"word": "見", "reading": "けん", "meaning": "view (of life, etc.); outlook"}, {"word": "現在", "reading": "げんざい", "meaning": "the present; present time; now"}, {"word": "見る", "reading": "みる", "meaning": "to see; to look; to watch; to view; to observe"}], "sentence": {"jp": "夜にテレビを見ます。", "reading": "よるに てれびを みます。", "en": "I watch TV at night."}, "strokes": 7}, {"id": 47, "kanji": "入", "onyomi": "ニュウ", "kunyomi": "い.れる, はい.る", "meanings": "enter, insert", "vocab": [{"word": "入り", "reading": "いり", "meaning": "entering; entrance; entry"}, {"word": "入", "reading": "しお", "meaning": "counter for soakings (of fabric in a dye)"}, {"word": "入学", "reading": "にゅうがく", "meaning": "admission (to a school or university); entrance; enrolment; enrollment; matriculation"}, {"word": "入る", "reading": "はいる", "meaning": "to enter; to come in; to go in; to get in; to arrive"}], "sentence": {"jp": "部屋に入ってください。", "reading": "へやに はいってください。", "en": "Please enter the room."}, "strokes": 2}, {"id": 48, "kanji": "出", "onyomi": "シュツ", "kunyomi": "だ.す, で.る", "meanings": "come out, exit, go out, leave, protrude, put out", "vocab": [{"word": "出", "reading": "で", "meaning": "coming out; going out; outflow; efflux; rising (of the Sun or the Moon)"}, {"word": "出", "reading": "しゅつ", "meaning": "coming out; emerging"}, {"word": "出版", "reading": "しゅっぱん", "meaning": "publication"}, {"word": "出来る", "reading": "できる", "meaning": "to be able to do; to be possible; to be permitted (to do)"}], "sentence": {"jp": "朝八時に家を出ます。", "reading": "あさ はちじに いえを でます。", "en": "I leave home at 8 in the morning."}, "strokes": 5}, {"id": 49, "kanji": "右", "onyomi": "ウ", "kunyomi": "みぎ", "meanings": "right", "vocab": [{"word": "右", "reading": "みぎ", "meaning": "right; right- hand side"}, {"word": "右側", "reading": "みぎがわ", "meaning": "right side; right-hand side"}, {"word": "右手", "reading": "みぎて", "meaning": "right hand"}, {"word": "右足", "reading": "みぎあし", "meaning": "right foot"}], "sentence": {"jp": "右に曲がると駅が見えます。", "reading": "みぎに まがると えきが みえます。", "en": "If you turn right, you will see the station."}, "strokes": 5}, {"id": 50, "kanji": "左", "onyomi": "サ", "kunyomi": "ひだり", "meanings": "left", "vocab": [{"word": "左", "reading": "ひだり", "meaning": "left; left- hand side"}, {"word": "左", "reading": "さ", "meaning": "left (esp. in vertical Japanese writing); the following"}, {"word": "左右", "reading": "さゆう", "meaning": "left and right; right and left"}, {"word": "兎角", "reading": "とかく", "meaning": "(doing) various things; (doing) this and that"}], "sentence": {"jp": "銀行は郵便局の左にあります。", "reading": "ぎんこうは ゆうびんきょくの ひだりに あります。", "en": "The bank is to the left of the post office."}, "strokes": 5}, {"id": 51, "kanji": "前", "onyomi": "ゼン", "kunyomi": "まえ", "meanings": "before, in front", "vocab": [{"word": "前", "reading": "ぜん", "meaning": "last (i.e. immediately preceding); previous; ex-; former"}, {"word": "先", "reading": "さき", "meaning": "point; tip; end; nozzle"}, {"word": "前", "reading": "まえ", "meaning": "in front (of); before (e.g. a building)"}, {"word": "前提", "reading": "ぜんてい", "meaning": "condition; assumption; prerequisite; hypothesis"}], "sentence": {"jp": "駅の前に大きなビルがあります。", "reading": "えきの まえに おおきな びるが あります。", "en": "There is a big building in front of the station."}, "strokes": 9}, {"id": 52, "kanji": "後", "onyomi": "コウ, ゴ", "kunyomi": "あと, うし.ろ, うし ろ, のち", "meanings": "back, behind, later", "vocab": [{"word": "後", "reading": "ご", "meaning": "after"}, {"word": "後ろ", "reading": "うしろ", "meaning": "back; behind; rear"}, {"word": "後", "reading": "あと", "meaning": "behind; rear"}, {"word": "後", "reading": "のち", "meaning": "later; afterwards"}], "sentence": {"jp": "授業の後で図書館へ行きます。", "reading": "じゅぎょうの あとで としょかんへ いきます。", "en": "I will go to the library after class."}, "strokes": 9}, {"id": 53, "kanji": "北", "onyomi": "ホク", "kunyomi": "きた", "meanings": "north", "vocab": [{"word": "北", "reading": "きた", "meaning": "north"}, {"word": "北", "reading": "ペー", "meaning": "north wind tile"}, {"word": "北極", "reading": "ほっきょく", "meaning": "North Pole"}, {"word": "北海道", "reading": "ほっかいどう", "meaning": "Hokkaido (island, prefectural-level administrative unit)"}], "sentence": {"jp": "北海道は日本の北にあります。", "reading": "ほっかいどうは にほんの きたに あります。", "en": "Hokkaido is in the north of Japan."}, "strokes": 5}, {"id": 54, "kanji": "南", "onyomi": "ナ, ナン", "kunyomi": "みなみ", "meanings": "south", "vocab": [{"word": "南", "reading": "みなみ", "meaning": "south"}, {"word": "南", "reading": "ナン", "meaning": "south wind tile"}, {"word": "南極", "reading": "なんきょく", "meaning": "South Pole"}, {"word": "南米", "reading": "なんべい", "meaning": "South America"}], "sentence": {"jp": "部屋の窓は南に向いています。", "reading": "へやの まどは みなみに むいています。", "en": "The room's window faces south."}, "strokes": 9}, {"id": 55, "kanji": "東", "onyomi": "トウ", "kunyomi": "ひがし", "meanings": "east", "vocab": [{"word": "東", "reading": "ひがし", "meaning": "east"}, {"word": "東", "reading": "あずま", "meaning": "eastern Japan (esp. Kamakura or Edo, from perspective of Kyoto or Nara); eastern provinces"}, {"word": "東", "reading": "トン", "meaning": "east wind tile"}, {"word": "東洋", "reading": "とうよう", "meaning": "the East; the Orient; (East) Asia"}], "sentence": {"jp": "太陽は東から昇ります。", "reading": "たいようは ひがしから のぼります。", "en": "The sun rises from the east."}, "strokes": 8}, {"id": 56, "kanji": "西", "onyomi": "ス, セイ", "kunyomi": "にし", "meanings": "Spain, west", "vocab": [{"word": "西", "reading": "にし", "meaning": "west"}, {"word": "西", "reading": "せい", "meaning": "Spain"}, {"word": "西", "reading": "シャー", "meaning": "west wind tile"}, {"word": "西洋", "reading": "せいよう", "meaning": "the West; the Occident; Western countries"}], "sentence": {"jp": "駅の西口で待ち合わせましょう。", "reading": "えきの にしぐちで まちあわせましょう。", "en": "Let's meet at the west exit of the station."}, "strokes": 6}, {"id": 57, "kanji": "天", "onyomi": "テン", "kunyomi": "あめ", "meanings": "heavens, imperial, sky", "vocab": [{"word": "天", "reading": "てん", "meaning": "sky"}, {"word": "天", "reading": "あめ", "meaning": "sky"}, {"word": "天気予報", "reading": "てんきよほう", "meaning": "weather forecast; weather report"}, {"word": "天皇", "reading": "てんのう", "meaning": "Emperor of Japan"}], "sentence": {"jp": "明日の天気は晴れでしょう。", "reading": "あしたの てんきは はれでしょう。", "en": "Tomorrow's weather will probably be sunny."}, "strokes": 4}, {"id": 58, "kanji": "気", "onyomi": "キ, ケ", "kunyomi": "き", "meanings": "air, atmosphere, mind, mood, spirit", "vocab": [{"word": "気", "reading": "き", "meaning": "spirit; mind; heart"}, {"word": "気", "reading": "げ", "meaning": "seeming; giving the appearance of; giving one the feeling of"}, {"word": "気", "reading": "け", "meaning": "sign; indication; trace; touch; feeling"}, {"word": "気", "reading": "ぎ", "meaning": "-like nature; - like disposition; -ish temperament"}, {"word": "天気", "reading": "てんき", "meaning": "weather"}], "sentence": {"jp": "お元気ですか。", "reading": "おげんきですか。", "en": "How are you?"}, "strokes": 6}, {"id": 59, "kanji": "電", "onyomi": "デン", "kunyomi": "", "meanings": "electricity", "vocab": [{"word": "稲妻", "reading": "いなずま", "meaning": "lightning; flash of lightning; lightning bolt"}, {"word": "電話", "reading": "でんわ", "meaning": "telephone call; phone call"}, {"word": "電車", "reading": "でんしゃ", "meaning": "train; electric train"}, {"word": "電気", "reading": "でんき", "meaning": "electricity"}], "sentence": {"jp": "毎日電車で学校へ通います。", "reading": "まいにち でんしゃで がっこうへ かよいます。", "en": "I commute to school by train every day."}, "strokes": 13}, {"id": 60, "kanji": "話", "onyomi": "ワ", "kunyomi": "はな.す, はなし", "meanings": "tale, talk", "vocab": [{"word": "話", "reading": "はなし", "meaning": "talk; speech; chat; conversation"}, {"word": "話", "reading": "わ", "meaning": "counter for stories, episodes of TV series, etc."}, {"word": "話題", "reading": "わだい", "meaning": "topic; subject"}, {"word": "話す", "reading": "はなす", "meaning": "to talk; to speak; to converse; to chat"}], "sentence": {"jp": "友達と日本語で話します。", "reading": "ともだちと にほんごで はなします。", "en": "I speak in Japanese with my friend."}, "strokes": 13}, {"id": 61, "kanji": "読", "onyomi": "ドク", "kunyomi": "よ.む", "meanings": "read", "vocab": [{"word": "読書", "reading": "どくしょ", "meaning": "reading (books)"}, {"word": "読む", "reading": "よむ", "meaning": "to read"}, {"word": "読み", "reading": "よみ", "meaning": "reading"}, {"word": "読者", "reading": "どくしゃ", "meaning": "reader"}], "sentence": {"jp": "休みの日に新聞を読みます。", "reading": "やすみの ひに しんぶんを よみます。", "en": "I read the newspaper on my day off."}, "strokes": 14}, {"id": 62, "kanji": "書", "onyomi": "ショ", "kunyomi": "か.く", "meanings": "write", "vocab": [{"word": "文", "reading": "ふみ", "meaning": "letter; note; mail"}, {"word": "書", "reading": "しょ", "meaning": "book; document"}, {"word": "書斎", "reading": "しょさい", "meaning": "study; library; den; home office; reading room"}, {"word": "書く", "reading": "かく", "meaning": "to write; to compose; to pen"}], "sentence": {"jp": "ノートに漢字を書きます。", "reading": "のーとに かんじを かきます。", "en": "I write kanji in my notebook."}, "strokes": 10}, {"id": 63, "kanji": "食", "onyomi": "ショク", "kunyomi": "た.べる", "meanings": "eat, food", "vocab": [{"word": "食", "reading": "しょく", "meaning": "food; foodstuff"}, {"word": "食", "reading": "しょく", "meaning": "eclipse (solar, lunar, etc.); occultation"}, {"word": "食堂", "reading": "しょくどう", "meaning": "dining room; dining hall; cafeteria; canteen; messroom"}, {"word": "食事", "reading": "しょくじ", "meaning": "meal (e.g. lunch, dinner)"}], "sentence": {"jp": "昼ごはんを食堂で食べます。", "reading": "ひるごはんを しょくどうで たべます。", "en": "I eat lunch at the cafeteria."}, "strokes": 9}, {"id": 64, "kanji": "車", "onyomi": "シャ", "kunyomi": "くるま", "meanings": "car", "vocab": [{"word": "車", "reading": "くるま", "meaning": "car; automobile; vehicle"}, {"word": "車", "reading": "しゃ", "meaning": "car; vehicle; van; truck; wagon; lorry"}, {"word": "車庫", "reading": "しゃこ", "meaning": "garage; carport; depot (for trains, buses, etc.); shed; carbarn"}, {"word": "車輪", "reading": "しゃりん", "meaning": "(vehicle) wheel"}], "sentence": {"jp": "父の車は白いです。", "reading": "ちちの くるまは しろいです。", "en": "My father's car is white."}, "strokes": 7}, {"id": 65, "kanji": "白", "onyomi": "ハク", "kunyomi": "しろ, しろ.い", "meanings": "white", "vocab": [{"word": "白", "reading": "しろ", "meaning": "white"}, {"word": "白", "reading": "しら", "meaning": "white"}, {"word": "白", "reading": "はく", "meaning": "white"}, {"word": "銀", "reading": "ぎん", "meaning": "silver (Ag)"}, {"word": "白い", "reading": "しろい", "meaning": "white"}], "sentence": {"jp": "白いシャツを買いました。", "reading": "しろい しゃつを かいました。", "en": "I bought a white shirt."}, "strokes": 5}, {"id": 66, "kanji": "百", "onyomi": "ヒャク", "kunyomi": "もも", "meanings": "hundred", "vocab": [{"word": "百", "reading": "ひゃく", "meaning": "hundred; 100"}, {"word": "百", "reading": "もも", "meaning": "hundred; 100"}, {"word": "百科事典", "reading": "ひゃっかじてん", "meaning": "encyclopedia; encyclopaedia"}, {"word": "百姓", "reading": "ひゃくしょう", "meaning": "farmer; peasant; farm laborer; farmhand"}], "sentence": {"jp": "このペンは百円です。", "reading": "この ぺんは ひゃくえんです。", "en": "This pen is 100 yen."}, "strokes": 6}, {"id": 67, "kanji": "千", "onyomi": "セン", "kunyomi": "ち", "meanings": "thousand", "vocab": [{"word": "千", "reading": "せん", "meaning": "thousand; 1,000"}, {"word": "千切り", "reading": "せんぎり", "meaning": "finely cut strips (of vegetables); shredded vegetables"}, {"word": "千里", "reading": "せんり", "meaning": "1000 ri; (a) long distance"}, {"word": "千円札", "reading": "せんえんさつ", "meaning": "1,000 yen bill"}], "sentence": {"jp": "この本は千円でした。", "reading": "この ほんは せんえんでした。", "en": "This book was 1,000 yen."}, "strokes": 3}, {"id": 68, "kanji": "万", "onyomi": "バン, マン", "kunyomi": "よろず", "meanings": "10,000, ten thousand", "vocab": [{"word": "万", "reading": "まん", "meaning": "10,000; ten thousand"}, {"word": "万", "reading": "ばん", "meaning": "completely; absolutely; totally"}, {"word": "万年筆", "reading": "まんねんひつ", "meaning": "fountain pen"}, {"word": "万一", "reading": "まんいち", "meaning": "(unlikely event of) emergency; the worst(- case scenario); 10000 to 1"}], "sentence": {"jp": "そのカバンは一万円です。", "reading": "その かばんは いちまんえんです。", "en": "That bag is 10,000 yen."}, "strokes": 3}, {"id": 69, "kanji": "円", "onyomi": "エン", "kunyomi": "まど, まど.か, まる, まる.い, まろ.やか", "meanings": "circle, round, yen", "vocab": [{"word": "円", "reading": "えん", "meaning": "yen (Japanese monetary unit)"}, {"word": "丸", "reading": "まる", "meaning": "circle"}, {"word": "丸い", "reading": "まるい", "meaning": "round; circular; spherical"}, {"word": "円満", "reading": "えんまん", "meaning": "harmonious; peaceful; happy; amicable; smooth; free from trouble"}], "sentence": {"jp": "コーヒーは三百円です。", "reading": "こーひーは さんびゃくえんです。", "en": "Coffee is 300 yen."}, "strokes": 4}, {"id": 70, "kanji": "外", "onyomi": "ガイ", "kunyomi": "そと, はず.す, はず. れる", "meanings": "outside", "vocab": [{"word": "外", "reading": "そと", "meaning": "outside; exterior"}, {"word": "他", "reading": "ほか", "meaning": "another place; some other place; somewhere else; outside"}, {"word": "余所", "reading": "よそ", "meaning": "another place; somewhere else; strange parts"}, {"word": "外", "reading": "がい", "meaning": "outside ...; beyond ...; not included in ..."}, {"word": "外国人", "reading": "がいこくじん", "meaning": "foreigner"}], "sentence": {"jp": "外はとても寒いです。", "reading": "そとは とても さむいです。", "en": "It is very cold outside."}, "strokes": 5}, {"id": 71, "kanji": "語", "onyomi": "ゴ", "kunyomi": "かた.らう, かた.る", "meanings": "language, speech, word", "vocab": [{"word": "語", "reading": "ご", "meaning": "word; term"}, {"word": "語り", "reading": "かたり", "meaning": "talk; recital"}, {"word": "語源", "reading": "ごげん", "meaning": "origin of a word; derivation of a word; etymology"}, {"word": "語彙", "reading": "ごい", "meaning": "vocabulary; lexicon; lexis; terminology"}], "sentence": {"jp": "今、日本語を勉強しています。", "reading": "いま、にほんごを べんきょうしています。", "en": "I am studying Japanese right now."}, "strokes": 14}, {"id": 72, "kanji": "休", "onyomi": "キュウ", "kunyomi": "やす.まる, やす.む, やす.める", "meanings": "day off, rest, retire, sleep", "vocab": [{"word": "休む", "reading": "やすむ", "meaning": "to be absent; to take a day off"}, {"word": "休み", "reading": "やすみ", "meaning": "rest; recess; respite"}, {"word": "休暇", "reading": "きゅうか", "meaning": "holiday; vacation; day off; time off; leave; furlough"}, {"word": "休憩", "reading": "きゅうけい", "meaning": "rest; break; recess; intermission"}], "sentence": {"jp": "日曜日は学校が休みです。", "reading": "にちようびは がっこうが やすみです。", "en": "School is closed on Sunday."}, "strokes": 6}, {"id": 73, "kanji": "水", "onyomi": "スイ", "kunyomi": "みず", "meanings": "water", "vocab": [{"word": "水", "reading": "みず", "meaning": "water (esp. cool or cold)"}, {"word": "水", "reading": "すい", "meaning": "Wednesday"}, {"word": "水曜日", "reading": "すいようび", "meaning": "Wednesday"}, {"word": "水道", "reading": "すいどう", "meaning": "water supply; water service; waterworks; tap water"}], "sentence": {"jp": "冷たい水をください。", "reading": "つめたい みずを ください。", "en": "Please give me cold water."}, "strokes": 4}, {"id": 74, "kanji": "川", "onyomi": "セン", "kunyomi": "かわ", "meanings": "river, river or three-stroke river radical (no. 47), stream", "vocab": [{"word": "川", "reading": "かわ", "meaning": "river; stream"}, {"word": "川沿い", "reading": "かわぞい", "meaning": "along the river; riverside"}, {"word": "川上", "reading": "かわかみ", "meaning": "upper reaches of a river; upstream"}, {"word": "川岸", "reading": "かわぎし", "meaning": "riverbank; riverside"}], "sentence": {"jp": "家の近くにきれいな川があります。", "reading": "いえの ちかくに きれいな かわが あります。", "en": "There is a clean river near my house."}, "strokes": 3}, {"id": 75, "kanji": "午", "onyomi": "ゴ", "kunyomi": "うま", "meanings": "11AM-1PM, noon, seventh sign of Chinese zodiac, sign of the horse", "vocab": [{"word": "昼", "reading": "ひる", "meaning": "noon; midday"}, {"word": "午", "reading": "うま", "meaning": "the Horse (seventh sign of the Chinese zodiac)"}, {"word": "午後", "reading": "ごご", "meaning": "afternoon; p.m."}, {"word": "午前", "reading": "ごぜん", "meaning": "morning; a.m."}], "sentence": {"jp": "午後に買い物に行きます。", "reading": "ごごに かいものに いきます。", "en": "I will go shopping in the afternoon."}, "strokes": 4}, {"id": 76, "kanji": "高", "onyomi": "コウ", "kunyomi": "たか, たか.い, たか. める", "meanings": "expensive, high, tall", "vocab": [{"word": "高", "reading": "たか", "meaning": "quantity; amount; volume; number; amount of money"}, {"word": "高", "reading": "こう", "meaning": "high"}, {"word": "高等学校", "reading": "こうとうがっこう", "meaning": "senior high school; high school"}, {"word": "高い", "reading": "たかい", "meaning": "high; tall"}], "sentence": {"jp": "このホテルはとても高いです。", "reading": "この ほてるは とても たかいです。", "en": "This hotel is very expensive."}, "strokes": 10}, {"id": 77, "kanji": "長", "onyomi": "チョウ", "kunyomi": "おさ, なが.い", "meanings": "leader, long, senior, superior", "vocab": [{"word": "丈", "reading": "たけ", "meaning": "height; stature"}, {"word": "長", "reading": "ちょう", "meaning": "head; chief; leader; elder"}, {"word": "長", "reading": "おさ", "meaning": "head; chief; leader"}, {"word": "長", "reading": "なが", "meaning": "long"}, {"word": "長い", "reading": "ながい", "meaning": "long"}], "sentence": {"jp": "妹は髪が長いです。", "reading": "いもうとは かみが ながいです。", "en": "My younger sister has long hair."}, "strokes": 8}, {"id": 78, "kanji": "十", "onyomi": "ジュウ", "kunyomi": "そ, と, とお", "meanings": "ten", "vocab": [{"word": "十", "reading": "じゅう", "meaning": "ten; 10"}, {"word": "十", "reading": "シー", "meaning": "ten"}, {"word": "十分", "reading": "じゅうぶん", "meaning": "enough; sufficient; plenty; adequate; satisfactory"}, {"word": "十字路", "reading": "じゅうじろ", "meaning": "crossroads; intersection"}], "sentence": {"jp": "十分待ちました。", "reading": "じゅっぷん まちました。", "en": "I waited for ten minutes."}, "strokes": 2}, {"id": 79, "kanji": "聞", "onyomi": "ブン, モン", "kunyomi": "き.く, き.こえる", "meanings": "ask, hear, listen", "vocab": [{"word": "聞く", "reading": "きく", "meaning": "to hear"}, {"word": "聞こえる", "reading": "きこえる", "meaning": "to be heard; to be audible; to reach one's ears"}, {"word": "聞かす", "reading": "きかす", "meaning": "to let (someone) hear; to tell (e.g. a story); to inform (of)"}, {"word": "聞き取る", "reading": "ききとる", "meaning": "to catch (someone's words); to make out; to follow; to understand"}], "sentence": {"jp": "先生の話をよく聞きます。", "reading": "せんせいの はなしを よく ききます。", "en": "I listen carefully to the teacher's talk."}, "strokes": 14}, {"id": 80, "kanji": "誰", "onyomi": "スイ", "kunyomi": "だれ", "meanings": "somebody, someone, who", "vocab": [{"word": "誰", "reading": "だれ", "meaning": "who"}, {"word": "誰か", "reading": "だれか", "meaning": "someone; somebody"}, {"word": "誰にも", "reading": "だれにも", "meaning": "to anyone; to everyone"}, {"word": "誰彼", "reading": "だれかれ", "meaning": "this or that person; anybody; many people"}], "sentence": {"jp": "あの人は誰ですか。", "reading": "あの ひとは だれですか。", "en": "Who is that person?"}, "strokes": 15}, {"id": 81, "kanji": "会", "onyomi": "カイ", "kunyomi": "あ.う", "meanings": "meeting, meet, party", "strokes": 6, "vocab": [{"word": "会う", "reading": "あう", "meaning": "to meet; to encounter"}, {"word": "会社", "reading": "かいしゃ", "meaning": "company; corporation"}, {"word": "会話", "reading": "かいわ", "meaning": "conversation"}, {"word": "会議", "reading": "かいぎ", "meaning": "meeting; conference"}], "sentence": {"jp": "明日、駅で友達に会います。", "reading": "あした、えきで ともだちに あいます。", "en": "I will meet my friend at the station tomorrow."}}, {"id": 82, "kanji": "社", "onyomi": "シャ", "kunyomi": "やしろ", "meanings": "company, firm, office", "strokes": 7, "vocab": [{"word": "会社", "reading": "かいしゃ", "meaning": "company; corporation"}, {"word": "社員", "reading": "しゃいん", "meaning": "company employee"}, {"word": "社会", "reading": "しゃかい", "meaning": "society; public"}, {"word": "神社", "reading": "じんじゃ", "meaning": "Shinto shrine"}], "sentence": {"jp": "父は東京の会社で働いています。", "reading": "ちちは とうきょうの かいしゃで はたらいています。", "en": "My father works at a company in Tokyo."}}, {"id": 83, "kanji": "分", "onyomi": "ブン", "kunyomi": "わ.ける", "meanings": "part, minute of time, segment", "strokes": 4, "vocab": [{"word": "分", "reading": "ふん", "meaning": "minute (of time)"}, {"word": "分かる", "reading": "わかる", "meaning": "to understand; to know"}, {"word": "半分", "reading": "はんぶん", "meaning": "half"}, {"word": "自分", "reading": "じぶん", "meaning": "myself; oneself"}], "sentence": {"jp": "日本語が少し分かります。", "reading": "にほんごが すこし わかります。", "en": "I understand a little Japanese."}}, {"id": 84, "kanji": "新", "onyomi": "シン", "kunyomi": "あたら.しい", "meanings": "new", "strokes": 13, "vocab": [{"word": "新しい", "reading": "あたらしい", "meaning": "new; fresh"}, {"word": "新聞", "reading": "しんぶん", "meaning": "newspaper"}, {"word": "新年", "reading": "しんねん", "meaning": "New Year"}, {"word": "新幹線", "reading": "しんかんせん", "meaning": "Shinkansen; bullet train"}], "sentence": {"jp": "新しい靴を買いました。", "reading": "あたらしい くつを かいました。", "en": "I bought new shoes."}}, {"id": 85, "kanji": "立", "onyomi": "リツ", "kunyomi": "た.つ", "meanings": "stand up, rise, set up", "strokes": 5, "vocab": [{"word": "立つ", "reading": "たつ", "meaning": "to stand up"}, {"word": "立派", "reading": "りっぱ", "meaning": "splendid; fine"}, {"word": "国立", "reading": "こくりつ", "meaning": "national (institution)"}, {"word": "役立つ", "reading": "やくだつ", "meaning": "to be useful"}], "sentence": {"jp": "ドアの前に立っています。", "reading": "どあの まえに たっています。", "en": "I am standing in front of the door."}}, {"id": 86, "kanji": "手", "onyomi": "シュ", "kunyomi": "て", "meanings": "hand", "strokes": 4, "vocab": [{"word": "手", "reading": "て", "meaning": "hand; arm"}, {"word": "手紙", "reading": "てがみ", "meaning": "letter"}, {"word": "上手", "reading": "じょうず", "meaning": "skillful; good at"}, {"word": "切手", "reading": "きって", "meaning": "postage stamp"}], "sentence": {"jp": "食べる前に手を洗います。", "reading": "たべる まえに てを あらいます。", "en": "I wash my hands before eating."}}, {"id": 87, "kanji": "目", "onyomi": "モク", "kunyomi": "め", "meanings": "eye, class, look", "strokes": 5, "vocab": [{"word": "目", "reading": "め", "meaning": "eye; look"}, {"word": "目的", "reading": "もくてき", "meaning": "purpose; goal"}, {"word": "一番目", "reading": "いちばんめ", "meaning": "first (in order)"}, {"word": "目覚まし", "reading": "めざまし", "meaning": "alarm clock"}], "sentence": {"jp": "あの猫は目が大きいです。", "reading": "あの ねこは めが おおきいです。", "en": "That cat has big eyes."}}, {"id": 88, "kanji": "言", "onyomi": "ゲン", "kunyomi": "い.う", "meanings": "say", "strokes": 7, "vocab": [{"word": "言う", "reading": "いう", "meaning": "to say; to call"}, {"word": "言葉", "reading": "ことば", "meaning": "word; language"}, {"word": "伝言", "reading": "でんごん", "meaning": "verbal message"}, {"word": "方言", "reading": "ほうげん", "meaning": "dialect"}], "sentence": {"jp": "もう一度言ってください。", "reading": "もう いちど いってください。", "en": "Please say that one more time."}}, {"id": 89, "kanji": "多", "onyomi": "タ", "kunyomi": "おお.い", "meanings": "many, frequent, much", "strokes": 6, "vocab": [{"word": "多い", "reading": "おおい", "meaning": "many; numerous"}, {"word": "多分", "reading": "たぶん", "meaning": "probably; maybe"}, {"word": "多少", "reading": "たしょう", "meaning": "more or less; somewhat"}, {"word": "多く", "reading": "おおく", "meaning": "many; much"}], "sentence": {"jp": "東京は人が多いです。", "reading": "とうきょうは ひとが おおいです。", "en": "Tokyo has many people."}}, {"id": 90, "kanji": "安", "onyomi": "アン", "kunyomi": "やす.い", "meanings": "relax, cheap, low", "strokes": 6, "vocab": [{"word": "安い", "reading": "やすい", "meaning": "cheap; inexpensive"}, {"word": "安心", "reading": "あんしん", "meaning": "relief; peace of mind"}, {"word": "安全", "reading": "あんぜん", "meaning": "safety; security"}, {"word": "不安", "reading": "ふあん", "meaning": "anxiety; uneasiness"}], "sentence": {"jp": "この店のリンゴはとても安いです。", "reading": "この みせの りんごは とても やすいです。", "en": "The apples at this shop are very cheap."}}, {"id": 91, "kanji": "道", "onyomi": "ドウ", "kunyomi": "みち", "meanings": "road-way, street, district", "strokes": 12, "vocab": [{"word": "道", "reading": "みち", "meaning": "road; street; way"}, {"word": "歩道", "reading": "ほどう", "meaning": "sidewalk; footpath"}, {"word": "水道", "reading": "すいどう", "meaning": "water supply; tap water"}, {"word": "道具", "reading": "どうぐ", "meaning": "tool; instrument"}], "sentence": {"jp": "この道をまっすぐ行ってください。", "reading": "この みちを まっすぐ いってください。", "en": "Please go straight down this road."}}, {"id": 92, "kanji": "口", "onyomi": "コウ", "kunyomi": "くち", "meanings": "mouth", "strokes": 3, "vocab": [{"word": "口", "reading": "くち", "meaning": "mouth; opening"}, {"word": "入口", "reading": "いりぐち", "meaning": "entrance"}, {"word": "出口", "reading": "でぐち", "meaning": "exit"}, {"word": "人口", "reading": "じんこう", "meaning": "population"}], "sentence": {"jp": "駅の東口で会いましょう。", "reading": "えきの ひがしぐちで あいましょう。", "en": "Let's meet at the east exit of the station."}}, {"id": 93, "kanji": "少", "onyomi": "ショウ", "kunyomi": "すく.ない", "meanings": "few, little", "strokes": 4, "vocab": [{"word": "少ない", "reading": "すくない", "meaning": "few; a little; scarce"}, {"word": "少し", "reading": "すこし", "meaning": "a little; a few"}, {"word": "少年", "reading": "しょうねん", "meaning": "boy; youth"}, {"word": "少女", "reading": "しょうじょ", "meaning": "girl; young lady"}], "sentence": {"jp": "水を少し飲みました。", "reading": "みずを すこし のみました。", "en": "I drank a little water."}}, {"id": 94, "kanji": "空", "onyomi": "クウ", "kunyomi": "そら", "meanings": "empty, sky, void", "strokes": 8, "vocab": [{"word": "空", "reading": "そら", "meaning": "sky"}, {"word": "空気", "reading": "くうき", "meaning": "air; atmosphere"}, {"word": "空港", "reading": "くうこう", "meaning": "airport"}, {"word": "青空", "reading": "あおぞら", "meaning": "blue sky"}], "sentence": {"jp": "今日の空はとても青いです。", "reading": "きょうの そらは とても あおいです。", "en": "Today's sky is very blue."}}, {"id": 95, "kanji": "足", "onyomi": "ソク", "kunyomi": "あし", "meanings": "leg, foot, be sufficient", "strokes": 7, "vocab": [{"word": "足", "reading": "あし", "meaning": "foot; leg"}, {"word": "足りる", "reading": "たりる", "meaning": "to be sufficient; enough"}, {"word": "遠足", "reading": "えんそく", "meaning": "excursion; school trip"}, {"word": "不足", "reading": "ふそく", "meaning": "shortage; lack"}], "sentence": {"jp": "たくさん歩いて足が痛いです。", "reading": "たくさん あるいて あしが いたいです。", "en": "My feet hurt from walking a lot."}}, {"id": 96, "kanji": "店", "onyomi": "テン", "kunyomi": "みせ", "meanings": "store, shop", "strokes": 8, "vocab": [{"word": "店", "reading": "みせ", "meaning": "shop; store"}, {"word": "店員", "reading": "てんいん", "meaning": "shop assistant; clerk"}, {"word": "本店", "reading": "ほんてん", "meaning": "main store; head office"}, {"word": "喫茶店", "reading": "きっさてん", "meaning": "coffee shop; cafe"}], "sentence": {"jp": "あの店はパンが美味しいです。", "reading": "あの みせは ぱんが おいしいです。", "en": "The bread at that shop is delicious."}}, {"id": 97, "kanji": "古", "onyomi": "コ", "kunyomi": "ふる.い", "meanings": "old", "strokes": 5, "vocab": [{"word": "古い", "reading": "ふるい", "meaning": "old (not of people)"}, {"word": "中古", "reading": "ちゅうこ", "meaning": "secondhand; used"}, {"word": "古本", "reading": "ふるほん", "meaning": "used book"}, {"word": "古代", "reading": "こだい", "meaning": "ancient times"}], "sentence": {"jp": "京都には古いお寺が多いです。", "reading": "きょうとには ふるい おてらが おおいです。", "en": "There are many old temples in Kyoto."}}, {"id": 98, "kanji": "買", "onyomi": "バイ", "kunyomi": "か.う", "meanings": "buy", "strokes": 12, "vocab": [{"word": "買う", "reading": "かう", "meaning": "to buy"}, {"word": "買い物", "reading": "かいもの", "meaning": "shopping"}, {"word": "売買", "reading": "ばいばい", "meaning": "buying and selling; trade"}, {"word": "買い手", "reading": "かいて", "meaning": "buyer; customer"}], "sentence": {"jp": "スーパーで野菜を買います。", "reading": "すーぱーで やさいを かいます。", "en": "I buy vegetables at the supermarket."}}, {"id": 99, "kanji": "週", "onyomi": "シュウ", "kunyomi": "", "meanings": "week", "strokes": 11, "vocab": [{"word": "今週", "reading": "こんしゅう", "meaning": "this week"}, {"word": "来週", "reading": "らいしゅう", "meaning": "next week"}, {"word": "先週", "reading": "せんしゅう", "meaning": "last week"}, {"word": "週末", "reading": "しゅうまつ", "meaning": "weekend"}], "sentence": {"jp": "今週の土曜日に映画を見ます。", "reading": "こんしゅうの どようびに えいがを みます。", "en": "I will watch a movie this Saturday."}}, {"id": 100, "kanji": "花", "onyomi": "カ", "kunyomi": "はな", "meanings": "flower", "strokes": 7, "vocab": [{"word": "花", "reading": "はな", "meaning": "flower"}, {"word": "花見", "reading": "はなみ", "meaning": "cherry-blossom viewing"}, {"word": "花火", "reading": "はなび", "meaning": "fireworks"}, {"word": "生け花", "reading": "いけばな", "meaning": "flower arrangement"}], "sentence": {"jp": "春にきれいな花が咲きます。", "reading": "はるに きれいな はなが さきます。", "en": "Pretty flowers bloom in spring."}}, {"id": 101, "kanji": "駅", "onyomi": "エキ", "kunyomi": "", "meanings": "station", "strokes": 14, "vocab": [{"word": "駅", "reading": "えき", "meaning": "train station"}, {"word": "駅前", "reading": "えきまえ", "meaning": "in front of the station"}, {"word": "駅員", "reading": "えきいん", "meaning": "station attendant"}, {"word": "東京駅", "reading": "とうきょうえき", "meaning": "Tokyo Station"}], "sentence": {"jp": "家から駅まで十分かかります。", "reading": "いえから えきまで じゅっぷん かかります。", "en": "It takes ten minutes from my house to the station."}}, {"id": 102, "kanji": "飲", "onyomi": "イン", "kunyomi": "の.む", "meanings": "drink, smoke, take", "strokes": 12, "vocab": [{"word": "飲む", "reading": "のむ", "meaning": "to drink"}, {"word": "飲み物", "reading": "のみもの", "meaning": "drink; beverage"}, {"word": "飲食", "reading": "いんしょく", "meaning": "eating and drinking"}, {"word": "飲料", "reading": "いんりょう", "meaning": "beverage"}], "sentence": {"jp": "毎朝、牛乳を飲みます。", "reading": "まいあさ、ぎゅうにゅうを のみます。", "en": "I drink milk every morning."}}, {"id": 103, "kanji": "魚", "onyomi": "ギョ", "kunyomi": "うお", "meanings": "fish", "strokes": 11, "vocab": [{"word": "魚", "reading": "さかな", "meaning": "fish"}, {"word": "金魚", "reading": "きんぎょ", "meaning": "goldfish"}, {"word": "魚屋", "reading": "さかなや", "meaning": "fish shop; fishmonger"}, {"word": "焼き魚", "reading": "やきざかな", "meaning": "grilled fish"}], "sentence": {"jp": "川で小さい魚を見ました。", "reading": "かわで ちいさい さかなを みました。", "en": "I saw a small fish in the river."}}, {"id": 104, "kanji": "耳", "onyomi": "ジ", "kunyomi": "みみ", "meanings": "ear", "strokes": 6, "vocab": [{"word": "耳", "reading": "みみ", "meaning": "ear"}, {"word": "耳鼻科", "reading": "じびか", "meaning": "ENT clinic"}, {"word": "早耳", "reading": "はやみみ", "meaning": "quick-eared; well-informed"}, {"word": "初耳", "reading": "はつみみ", "meaning": "news to someone; first time hearing"}], "sentence": {"jp": "うさぎは耳が長いです。", "reading": "うさぎは みみが ながいです。", "en": "Rabbits have long ears."}}];
+
+    // Safe localStorage wrapper
+    const STORAGE_KEY = 'jlpt_n5_kanji_studio_v1';
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { mastered: {}, missedIds: [], bookmarks: [], totalAnswered: 0, totalCorrect: 0 };
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+      } catch (e) {}
+    }
+
+    let userState = loadState();
+    let currentTab = 'quiz';
+    let session = {
+      questions: [],
+      index: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      missedThisRun: []
+    };
+
+    // Helpers
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatKanjiReading(k) {
+      const parts = [];
+      if (k.onyomi) parts.push('音: ' + k.onyomi);
+      if (k.kunyomi) parts.push('訓: ' + k.kunyomi);
+      return parts.join('  •  ') || '—';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function highlightKanji(text, targetKanji) {
+      if (!text || !targetKanji) return text;
+      return text.split(targetKanji).join(
+        `<span class="text-rose-600 font-bold underline decoration-rose-300 decoration-2 underline-offset-4">${targetKanji}</span>`
+      );
+    }
+
+    function speakJapanese(text) {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'ja-JP';
+          utter.rate = 0.9;
+          window.speechSynthesis.speak(utter);
+        } else {
+          showToast('Audio pronunciation is not supported in this browser.');
+        }
+      } catch (e) {
+        showToast('Could not play audio.');
+      }
+    }
+
+    // Build question pool
+    function getFilteredKanji() {
+      const rangeVal = document.getElementById('quiz-range').value;
+      if (rangeVal === 'all') return KANJI_DATA;
+      const [start, end] = rangeVal.split('-').map(Number);
+      return KANJI_DATA.filter(k => k.id >= start && k.id <= end);
+    }
+
+    function buildQuestionForKanji(k, type) {
+      if (type === 'kanji') {
+        const correctReading = formatKanjiReading(k);
+        const correctMeaning = k.meanings;
+        // Distractors from other kanji
+        const others = shuffle(KANJI_DATA.filter(x => x.id !== k.id));
+        const distractors = [];
+        const usedMeanings = new Set([correctMeaning.toLowerCase()]);
+        for (const o of others) {
+          if (distractors.length >= 3) break;
+          if (!usedMeanings.has(o.meanings.toLowerCase())) {
+            usedMeanings.add(o.meanings.toLowerCase());
+            distractors.push({
+              jp: formatKanjiReading(o),
+              en: o.meanings,
+              isCorrect: false
+            });
+          }
+        }
+        const options = shuffle([
+          { jp: correctReading, en: correctMeaning, isCorrect: true },
+          ...distractors
+        ]);
+        return {
+          kind: 'kanji',
+          kanjiId: k.id,
+          targetKanji: k.kanji,
+          prompt: k.kanji,
+          speakText: k.kunyomi ? k.kunyomi.split(',')[0].replace('.', '') : k.onyomi.split(',')[0],
+          sentence: k.sentence,
+          options,
+          correctAnswer: { jp: correctReading, en: correctMeaning }
+        };
+      } else {
+        // Word question: pick a multi-char vocab containing k.kanji if possible, else any vocab
+        const multi = k.vocab.filter(v => v.word.length > 1 && v.word.includes(k.kanji));
+        const pool = multi.length > 0 ? multi : k.vocab;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+        // Gather all other vocab entries across dataset as distractors
+        const allVocab = [];
+        for (const item of KANJI_DATA) {
+          if (item.id === k.id) continue;
+          for (const v of item.vocab) {
+            allVocab.push(v);
+          }
+        }
+        const shuffledVocab = shuffle(allVocab);
+        const distractors = [];
+        const usedReadings = new Set([chosen.reading]);
+        const usedMeanings = new Set([chosen.meaning.toLowerCase()]);
+        for (const v of shuffledVocab) {
+          if (distractors.length >= 3) break;
+          if (!usedReadings.has(v.reading) && !usedMeanings.has(v.meaning.toLowerCase())) {
+            usedReadings.add(v.reading);
+            usedMeanings.add(v.meaning.toLowerCase());
+            distractors.push({
+              jp: v.reading,
+              en: v.meaning,
+              isCorrect: false
+            });
+          }
+        }
+        const options = shuffle([
+          { jp: chosen.reading, en: chosen.meaning, isCorrect: true },
+          ...distractors
+        ]);
+        return {
+          kind: 'word',
+          kanjiId: k.id,
+          targetKanji: k.kanji,
+          prompt: chosen.word,
+          speakText: chosen.reading,
+          sentence: k.sentence,
+          options,
+          correctAnswer: { jp: chosen.reading, en: chosen.meaning }
+        };
+      }
+    }
+
+    function startQuiz(customQuestions = null) {
+      const mode = document.getElementById('quiz-mode').value;
+      const lengthVal = parseInt(document.getElementById('quiz-length').value, 10);
+
+      document.getElementById('quiz-summary').classList.add('hidden');
+      document.getElementById('quiz-empty').classList.add('hidden');
+      document.getElementById('quiz-card').classList.remove('hidden');
+
+      if (customQuestions) {
+        session = {
+          questions: shuffle(customQuestions),
+          index: 0,
+          score: 0,
+          streak: 0,
+          answered: false,
+          missedThisRun: []
+        };
+        renderQuestion();
+        return;
+      }
+
+      let pool = getFilteredKanji();
+      if (mode === 'review') {
+        const reviewSet = new Set([...userState.missedIds, ...userState.bookmarks]);
+        pool = pool.filter(k => reviewSet.has(k.id));
+        if (pool.length === 0) {
+          document.getElementById('quiz-card').classList.add('hidden');
+          document.getElementById('quiz-empty').classList.remove('hidden');
+          return;
+        }
+      }
+
+      const questions = [];
+      const shuffledPool = shuffle(pool);
+      const count = Math.min(lengthVal, shuffledPool.length);
+
+      for (let i = 0; i < count; i++) {
+        const k = shuffledPool[i];
+        if (mode === 'kanji') {
+          questions.push(buildQuestionForKanji(k, 'kanji'));
+        } else if (mode === 'word') {
+          questions.push(buildQuestionForKanji(k, 'word'));
+        } else {
+          // Mixed: alternate or randomize Kanji & Word
+          const kind = i % 2 === 0 ? 'kanji' : 'word';
+          questions.push(buildQuestionForKanji(k, kind));
+        }
+      }
+
+      session = {
+        questions,
+        index: 0,
+        score: 0,
+        streak: 0,
+        answered: false,
+        missedThisRun: []
+      };
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = session.questions[session.index];
+      session.answered = false;
+
+      // Update counters
+      document.getElementById('q-counter').textContent = `Question ${session.index + 1} / ${session.questions.length}`;
+      document.getElementById('q-score').textContent = `Score: ${session.score}`;
+      document.getElementById('q-streak').textContent = `Streak: ${session.streak}`;
+      const pct = Math.round(((session.index + 1) / session.questions.length) * 100);
+      document.getElementById('q-progress-bar').style.width = `${pct}%`;
+
+      // Badge & Prompt
+      const badge = document.getElementById('q-type-badge');
+      if (q.kind === 'kanji') {
+        badge.textContent = 'Kanji';
+        badge.className = 'text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+        document.getElementById('q-prompt').innerHTML = q.prompt;
+        document.getElementById('q-subtitle').textContent = 'Select the correct Japanese reading & English meaning for this kanji';
+      } else {
+        badge.textContent = 'Word with Kanji';
+        badge.className = 'text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
+        document.getElementById('q-prompt').innerHTML = highlightKanji(q.prompt, q.targetKanji);
+        document.getElementById('q-subtitle').textContent = 'Select the correct Japanese reading & English meaning for this word';
+      }
+      document.getElementById('q-kanji-num').textContent = `Kanji #${q.kanjiId} (${q.targetKanji})`;
+
+      // Bookmark state
+      updateBookmarkBtn(q.kanjiId);
+
+      // Suggestion box
+      const autoSuggest = document.getElementById('toggle-auto-suggest').checked;
+      const sugBox = document.getElementById('suggestion-box');
+      document.getElementById('sug-jp').innerHTML = highlightKanji(q.sentence.jp, q.targetKanji);
+      document.getElementById('sug-reading').textContent = q.sentence.reading;
+      document.getElementById('sug-en').textContent = q.sentence.en;
+
+      if (autoSuggest) {
+        sugBox.classList.remove('hidden');
+        document.getElementById('btn-suggestion-text').textContent = 'Hide Suggestion';
+      } else {
+        sugBox.classList.add('hidden');
+        document.getElementById('btn-suggestion-text').textContent = 'Use Suggestion (Example Sentence)';
+      }
+
+      // Options
+      const grid = document.getElementById('options-grid');
+      grid.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-card text-left p-4 rounded-2xl border-2 border-stone-200 bg-white hover:border-rose-300 hover:bg-rose-50/30 flex items-start gap-3 focus:outline-none focus:ring-2 focus:ring-rose-500';
+        btn.dataset.idx = idx;
+        btn.innerHTML = `
+          <span class="shrink-0 w-7 h-7 rounded-lg bg-stone-100 text-stone-600 font-bold text-xs flex items-center justify-center mt-0.5">${idx + 1}</span>
+          <div class="min-w-0 flex-1">
+            <div class="jp-font text-base font-bold text-stone-900 leading-snug">${opt.jp}</div>
+            <div class="text-sm text-stone-600 mt-1 leading-snug">${opt.en}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => handleAnswer(idx));
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('feedback-bar').classList.add('hidden');
+    }
+
+    function handleAnswer(selectedIdx) {
+      if (session.answered) return;
+      session.answered = true;
+
+      const q = session.questions[session.index];
+      const chosen = q.options[selectedIdx];
+      const buttons = document.querySelectorAll('#options-grid button');
+
+      userState.totalAnswered += 1;
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        const opt = q.options[idx];
+        if (opt.isCorrect) {
+          btn.className = 'option-card text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3';
+        } else if (idx === selectedIdx && !opt.isCorrect) {
+          btn.className = 'option-card text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 flex items-start gap-3';
+        } else {
+          btn.className = 'option-card text-left p-4 rounded-2xl border-2 border-stone-100 bg-stone-50/50 opacity-60 flex items-start gap-3';
+        }
+      });
+
+      const fbBar = document.getElementById('feedback-bar');
+      const fbMsg = document.getElementById('feedback-msg');
+
+      if (chosen.isCorrect) {
+        session.score += 1;
+        session.streak += 1;
+        userState.totalCorrect += 1;
+        userState.mastered[q.kanjiId] = (userState.mastered[q.kanjiId] || 0) + 1;
+        userState.missedIds = userState.missedIds.filter(id => id !== q.kanjiId);
+        fbMsg.innerHTML = `<span class="text-emerald-700 font-semibold">Correct!</span> <span class="text-stone-600">Great job on <span class="jp-font font-bold">${q.prompt}</span>.</span>`;
+      } else {
+        session.streak = 0;
+        session.missedThisRun.push(q);
+        if (!userState.missedIds.includes(q.kanjiId)) {
+          userState.missedIds.push(q.kanjiId);
+        }
+        fbMsg.innerHTML = `<span class="text-rose-700 font-semibold">Not quite.</span> <span class="text-stone-600">Answer: <span class="jp-font font-bold">${q.correctAnswer.jp}</span> — ${q.correctAnswer.en}</span>`;
+      }
+
+      document.getElementById('q-score').textContent = `Score: ${session.score}`;
+      document.getElementById('q-streak').textContent = `Streak: ${session.streak}`;
+      document.getElementById('btn-next').textContent =
+        session.index === session.questions.length - 1 ? 'See Results →' : 'Next Question →';
+      fbBar.classList.remove('hidden');
+
+      saveState();
+    }
+
+    function nextQuestion() {
+      if (session.index < session.questions.length - 1) {
+        session.index += 1;
+        renderQuestion();
+      } else {
+        showSummary();
+      }
+    }
+
+    function showSummary() {
+      document.getElementById('quiz-card').classList.add('hidden');
+      const sumEl = document.getElementById('quiz-summary');
+      sumEl.classList.remove('hidden');
+
+      const total = session.questions.length;
+      const acc = total > 0 ? Math.round((session.score / total) * 100) : 0;
+      document.getElementById('sum-acc').textContent = `${acc}%`;
+      document.getElementById('sum-correct').textContent = session.score;
+      document.getElementById('sum-missed').textContent = session.missedThisRun.length;
+      document.getElementById('summary-subtitle').textContent =
+        acc >= 80 ? 'Excellent readiness for JLPT N5!' : 'Keep drilling the missed items below to lock them in.';
+
+      const missedBox = document.getElementById('sum-missed-list');
+      const missedItems = document.getElementById('sum-missed-items');
+      const retryBtn = document.getElementById('btn-retry-missed');
+
+      if (session.missedThisRun.length > 0) {
+        missedBox.classList.remove('hidden');
+        retryBtn.classList.remove('hidden');
+        missedItems.innerHTML = session.missedThisRun.map(m => `
+          <div class="p-3 rounded-xl border border-stone-200 bg-stone-50 flex items-center gap-3">
+            <div class="jp-font text-2xl font-bold text-rose-700 shrink-0">${m.prompt}</div>
+            <div class="min-w-0">
+              <div class="jp-font text-xs font-semibold text-stone-800 truncate">${m.correctAnswer.jp}</div>
+              <div class="text-xs text-stone-600 truncate">${m.correctAnswer.en}</div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        missedBox.classList.add('hidden');
+        retryBtn.classList.add('hidden');
+      }
+    }
+
+    function updateBookmarkBtn(kanjiId) {
+      const isSaved = userState.bookmarks.includes(kanjiId);
+      const icon = document.getElementById('bookmark-icon');
+      const label = document.getElementById('bookmark-label');
+      const btn = document.getElementById('btn-bookmark');
+      if (isSaved) {
+        icon.setAttribute('fill', 'currentColor');
+        btn.classList.add('text-amber-600', 'bg-amber-50', 'border-amber-300');
+        btn.classList.remove('text-stone-600', 'bg-stone-50', 'border-stone-200');
+        label.textContent = 'Saved';
+      } else {
+        icon.setAttribute('fill', 'none');
+        btn.classList.remove('text-amber-600', 'bg-amber-50', 'border-amber-300');
+        btn.classList.add('text-stone-600', 'bg-stone-50', 'border-stone-200');
+        label.textContent = 'Save';
+      }
+    }
+
+    // Deck Rendering
+    function renderDeck() {
+      const query = document.getElementById('deck-search').value.trim().toLowerCase();
+      const filter = document.getElementById('deck-filter').value;
+      const grid = document.getElementById('deck-grid');
+
+      const filtered = KANJI_DATA.filter(k => {
+        if (filter === 'bookmarked' && !userState.bookmarks.includes(k.id)) return false;
+        if (filter === 'mastered' && (userState.mastered[k.id] || 0) < 2) return false;
+        if (filter === 'learning' && (userState.mastered[k.id] || 0) >= 2) return false;
+        if (!query) return true;
+        const hay = `${k.kanji} ${k.onyomi} ${k.kunyomi} ${k.meanings} ${k.vocab.map(v => v.word + ' ' + v.reading + ' ' + v.meaning).join(' ')}`.toLowerCase();
+        return hay.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-stone-500">No matching kanji found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = '';
+      filtered.forEach(k => {
+        const isMastered = (userState.mastered[k.id] || 0) >= 2;
+        const isBookmarked = userState.bookmarks.includes(k.id);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'text-left bg-white border border-stone-200 hover:border-rose-300 rounded-2xl p-3.5 shadow-xs transition flex flex-col justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-[11px] font-semibold text-stone-400">#${k.id}</span>
+            <div class="flex items-center gap-1">
+              ${isBookmarked ? '<span class="text-amber-500 text-xs">★</span>' : ''}
+              ${isMastered ? '<span class="w-2 h-2 rounded-full bg-emerald-500" title="Mastered"></span>' : ''}
+            </div>
+          </div>
+          <div class="jp-font text-4xl font-bold text-stone-900 text-center py-1">${k.kanji}</div>
+          <div class="space-y-0.5 text-center">
+            <div class="jp-font text-xs font-medium text-rose-700 truncate">${k.kunyomi || k.onyomi}</div>
+            <div class="text-xs text-stone-600 truncate">${k.meanings}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => openKanjiModal(k));
+        grid.appendChild(card);
+      });
+    }
+
+    function openKanjiModal(k) {
+      document.getElementById('modal-kanji').textContent = k.kanji;
+      document.getElementById('modal-id').textContent = k.strokes ? `Kanji #${k.id} • ${k.strokes} strokes` : `Kanji #${k.id}`;
+      document.getElementById('modal-meaning').textContent = k.meanings;
+      document.getElementById('modal-readings').textContent = formatKanjiReading(k);
+      document.getElementById('modal-sen-jp').innerHTML = highlightKanji(k.sentence.jp, k.kanji);
+      document.getElementById('modal-sen-read').textContent = k.sentence.reading;
+      document.getElementById('modal-sen-en').textContent = k.sentence.en;
+
+      document.getElementById('modal-vocab').innerHTML = k.vocab.map(v => `
+        <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-3">
+          <div>
+            <span class="jp-font font-bold text-stone-900">${v.word}</span>
+            <span class="jp-font text-xs text-rose-700 ml-1.5">(${v.reading})</span>
+          </div>
+          <div class="text-xs text-stone-600 text-right">${v.meaning}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('kanji-modal').classList.remove('hidden');
+    }
+
+    function renderStats() {
+      const masteredCount = KANJI_DATA.filter(k => (userState.mastered[k.id] || 0) >= 2).length;
+      document.getElementById('stat-mastered').textContent = `${masteredCount} / ${KANJI_DATA.length}`;
+      const acc = userState.totalAnswered > 0 ? Math.round((userState.totalCorrect / userState.totalAnswered) * 100) + '%' : '—';
+      document.getElementById('stat-accuracy').textContent = acc;
+      document.getElementById('stat-attempts').textContent = `${userState.totalAnswered} questions answered`;
+      document.getElementById('stat-bookmarks').textContent = userState.bookmarks.length;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['quiz', 'deck', 'stats'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          view.classList.remove('hidden');
+          btn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium transition bg-white text-stone-900 shadow-sm';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium transition text-stone-600 hover:text-stone-900';
+        }
+      });
+      if (tab === 'deck') renderDeck();
+      if (tab === 'stats') renderStats();
+    }
+
+    // Event Listeners
+    document.getElementById('tab-quiz').addEventListener('click', () => switchTab('quiz'));
+    document.getElementById('tab-deck').addEventListener('click', () => switchTab('deck'));
+    document.getElementById('tab-stats').addEventListener('click', () => switchTab('stats'));
+
+    document.getElementById('quiz-mode').addEventListener('change', () => startQuiz());
+    document.getElementById('quiz-range').addEventListener('change', () => startQuiz());
+    document.getElementById('quiz-length').addEventListener('change', () => startQuiz());
+    document.getElementById('btn-restart').addEventListener('click', () => startQuiz());
+    document.getElementById('btn-new-session').addEventListener('click', () => startQuiz());
+    document.getElementById('btn-next').addEventListener('click', nextQuestion);
+
+    document.getElementById('btn-retry-missed').addEventListener('click', () => {
+      if (session.missedThisRun.length > 0) {
+        const rebuilt = session.missedThisRun.map(m => {
+          const k = KANJI_DATA.find(x => x.id === m.kanjiId);
+          return buildQuestionForKanji(k, m.kind);
+        });
+        startQuiz(rebuilt);
+      }
+    });
+
+    document.getElementById('btn-back-mixed').addEventListener('click', () => {
+      document.getElementById('quiz-mode').value = 'mixed';
+      startQuiz();
+    });
+
+    document.getElementById('btn-suggestion').addEventListener('click', () => {
+      const box = document.getElementById('suggestion-box');
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden');
+      document.getElementById('btn-suggestion-text').textContent = isHidden ? 'Hide Suggestion' : 'Use Suggestion (Example Sentence)';
+    });
+
+    document.getElementById('toggle-auto-suggest').addEventListener('change', (e) => {
+      const box = document.getElementById('suggestion-box');
+      if (e.target.checked) {
+        box.classList.remove('hidden');
+        document.getElementById('btn-suggestion-text').textContent = 'Hide Suggestion';
+      } else {
+        box.classList.add('hidden');
+        document.getElementById('btn-suggestion-text').textContent = 'Use Suggestion (Example Sentence)';
+      }
+    });
+
+    document.getElementById('btn-speak').addEventListener('click', () => {
+      const q = session.questions[session.index];
+      if (q) speakJapanese(q.speakText);
+    });
+
+    document.getElementById('btn-bookmark').addEventListener('click', () => {
+      const q = session.questions[session.index];
+      if (!q) return;
+      const idx = userState.bookmarks.indexOf(q.kanjiId);
+      if (idx >= 0) {
+        userState.bookmarks.splice(idx, 1);
+        showToast('Removed from bookmarks');
+      } else {
+        userState.bookmarks.push(q.kanjiId);
+        showToast('Saved to bookmarks');
+      }
+      saveState();
+      updateBookmarkBtn(q.kanjiId);
+    });
+
+    document.getElementById('deck-search').addEventListener('input', renderDeck);
+    document.getElementById('deck-filter').addEventListener('change', renderDeck);
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+      document.getElementById('kanji-modal').classList.add('hidden');
+    });
+    document.getElementById('kanji-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'kanji-modal') {
+        document.getElementById('kanji-modal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      userState = { mastered: {}, missedIds: [], bookmarks: [], totalAnswered: 0, totalCorrect: 0 };
+      saveState();
+      renderStats();
+      showToast('Progress reset');
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (currentTab !== 'quiz') return;
+      if (document.getElementById('quiz-card').classList.contains('hidden')) return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (!session.answered) handleAnswer(idx);
+      } else if (e.key.toLowerCase() === 's') {
+        document.getElementById('btn-suggestion').click();
+      } else if ((e.key === 'Enter' || e.key === ' ') && session.answered) {
+        e.preventDefault();
+        nextQuestion();
+      }
+    });
+
+    // Init
+    startQuiz();
+  </script>
+</body>
+</html>
